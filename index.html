@@ -92,8 +92,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--paper);outline-
   <h2 id="lvH"></h2>
   <div class="song"><img id="sArt" alt=""><div><b id="sTitle"></b><span id="sArtist"></span></div><div class="bpm"><b id="sBpm"></b><span id="sUnit"></span></div></div>
   <div class="diffs" role="group" aria-label="Difficulty"><button type="button" data-d="easy"><b>Easy</b><span></span></button><button type="button" data-d="normal"><b>Normal</b><span></span></button><button type="button" data-d="hard"><b>Hard</b><span></span></button></div>
-  <div class="row"><button class="btn big" id="go" type="button">Play</button><button class="btn alt big" id="newsong" type="button">New song</button></div>
   <div class="row"><button class="btn alt" id="save" type="button" aria-pressed="false">Save course</button></div>
+  <div class="row"><button class="btn big" id="go" type="button">Play</button><button class="btn alt big" id="newsong" type="button">New song</button></div>
   <p class="err" id="saveErr" role="status"></p>
  </section>
  <section data-s="saved" hidden>
@@ -108,9 +108,9 @@ const cv=$('#cv'),g2=cv.getContext('2d'),ta={value:''},ov=$('#ov');
 const JH=2.5,CEIL=8,YMIN=-1.5,YMAX=9.2,PX=3.4;
 const COL={ground:'#0b0c0b',paper:'#f1f8e8',steel:'#8e948b'},INK={cube:'#ff4b1f',flip:'#5dff1a',ship:'#ff2b7a'};
 // air: longest jump (s). spd: scroll speed. win: how early or late a jump may be (s). thr: how strong a beat must be. gap/fly/sw: flight sections.
-const DIFF={easy:{plain:3.2,dj:3.5,air:.5,spd:1,win:.045,thr:.55,max:3,n2:1.25,n3:1.7,orb:.9,chain:0,two:.4,disc:0,gap:3.1,fly:2,sw:1},
- normal:{plain:2.6,dj:3.7,air:.46,spd:1.16,win:.034,thr:.38,max:2,n2:.8,n3:1.25,orb:1.3,chain:.4,two:.5,disc:.4,gap:2.7,fly:2,sw:1.2},
- hard:{plain:2,dj:3.9,air:.42,spd:1.32,win:.025,thr:.2,max:1,n2:.5,n3:.9,orb:1.7,chain:.65,two:.6,disc:.6,gap:2.35,fly:1.5,sw:1.4}};
+const DIFF={easy:{plain:3.2,dj:3.5,air:.5,spd:1,win:.045,thr:.55,max:3,n2:1.25,n3:1.7,orb:.9,chain:0,two:.4,disc:0,gap:3.1,fly:2,sw:1,tun:.1,tow:.1,tn:1,stk:.5,hang:.25},
+ normal:{plain:2.6,dj:3.7,air:.46,spd:1.16,win:.034,thr:.38,max:2,n2:.8,n3:1.25,orb:1.3,chain:.4,two:.5,disc:.4,gap:2.7,fly:2,sw:1.2,tun:.3,tow:.18,tn:2,stk:1.3,hang:.35},
+ hard:{plain:2,dj:3.9,air:.42,spd:1.32,win:.025,thr:.2,max:1,n2:.5,n3:.9,orb:1.7,chain:.65,two:.6,disc:.6,gap:2.35,fly:1.5,sw:1.4,tun:.45,tow:.25,tn:4,stk:2.2,hang:.5}};
 const FLY=new Set('fly flying flew sky skies high higher float floating wing wings rise rising soar soaring up heaven cloud clouds air above star stars moon'.split(' '));
 const FLIP=new Set('down fall falling fell upside flip gravity drown drowning sink sinking under crash deep low lower'.split(' '));
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -202,17 +202,22 @@ function build(an,L,dk,ban){
  let first=an.beats.findIndex(t=>t>=Math.max(2,an.off+4*T));if(first<0)first=an.beats.length;
  const {mode,inten}=planModes(an,L,first,hash(song.meta.title)),md=i=>mode[Math.min(mode.length-1,Math.floor(i/sub))];
  const hs=i=>an.half.str[sub==2?i:2*i]||0,he=i=>an.half.en[sub==2?i:2*i]||0;
- const obs=[],secs=[],press=[],kinds={},log=[];let cur='cube',free=0,lastAct=-99,c=4,sx=0,st0=0,lvl=0,plat=null,acts=0;
+ const obs=[],secs=[],press=[],kinds={},log=[];let cur='cube',free=0,lastAct=-99,c=4,sx=0,st0=0,lvl=0,plat=null,acts=0,tw=0,tun=null;
  const put=o=>{o.side=cur=='flip'?1:0;obs.push(o);return o};
  const chgIn=k=>{for(let j=1;j<=k;j++)if(i0+j<ns&&md(i0+j)!=cur)return true;return i0+k>=ns};let i0=0;
  const idxAt=t=>Math.max(0,Math.ceil((t-an.off)/u-1e-6));
  const row=(a,b,base,h)=>{const n=Math.floor(b-a);if(n>0)put({k:'spk',x0:a,x1:a+n,n,b:base,h:h||.95})};
  const openP=(x,Lv)=>{plat=put({k:'blk',x0:x,x1:x+1,y0:Lv==1?0:Lv-.5,y1:Lv})};
  const closeP=xc=>{if(!plat)return;plat.x1=xc;if(plat.y0>0)row(plat.x0+1.2,plat.x1-1,0,.5);plat=null};
+ // pillars: columns standing in a spiked pit, one jump each
+ const openC=(x,Lv)=>{plat=put({k:'blk',x0:x,x1:x+1,y0:0,y1:Lv})};
+ // teeth: a crate on cables with spikes underneath, tips at height yt. Fine to run under, not to jump into
+ const teeth=(a,n,yt,h)=>{put({k:'roof',up:1,x0:a,x1:a+n,y0:yt+h,y1:yt+h+1});put({k:'spk',dn:1,x0:a,x1:a+n,n,b:yt+h,h})};
  const pick=w=>{let s=0;for(const k in w)s+=w[k];let r=rnd()*s;for(const k in w){r-=w[k];if(r<=0&&w[k]>0)return k}return'spike'};
  for(let i=0;i<ns;i++){
   i0=i;rnd=rng(base0+i*7919);rnd();const x=v*at(i),bn=ban.get(i)||0;
-  if(md(i)!=cur){const m=md(i);obs.push({k:'por',x0:x-.5,x1:x+.5,x,m,from:cur});secs.push({m:cur,x0:sx,x1:x,t0:st0,t1:at(i)});sx=x;st0=at(i);cur=m;free=i+S(m=='ship'?1.05:.85);c=4;lvl=0;plat=null}
+  if(md(i)!=cur){const m=md(i);obs.push({k:'por',x0:x-.5,x1:x+.5,x,m,from:cur});secs.push({m:cur,x0:sx,x1:x,t0:st0,t1:at(i)});sx=x;st0=at(i);cur=m;free=i+S(m=='ship'?1.05:.85);c=4;lvl=0;plat=null;tw=0;tun=null}
+  if(tun&&i>=tun.end)tun=null;
   if(i<first*sub||i<free)continue;
   const s=hs(i),e=he(i),q=at(i)/an.dur,off=sub==2&&i%2==1;
   if(cur!='ship'&&lvl>0&&chgIn(S(1.4))){closeP(x+.4);lvl=0;free=i+S(.45);continue}
@@ -224,18 +229,33 @@ function build(an,L,dk,ban){
    c=Math.max(1+G/2,Math.min(CEIL-1-G/2,c+(rnd()-.5)*2*sh*(.6+.4*Math.min(s,1.5))));
    put({k:'fang',gc:c,x0:x-.8,x1:x+.8,x,y0:0,y1:c-G/2});put({k:'fang',up:1,x0:x-.8,x1:x+.8,x,y0:c+G/2,y1:CEIL});
    free=i+step;acts++;kinds.fang=(kinds.fang||0)+1;continue}
-  const go=s>D.thr+(off?.25:0)-.15*q-.15*inten[Math.min(inten.length-1,Math.floor(i/sub))]+(.45-e)*.5||(i-lastAct>=D.max*sub&&e>.15);
+  const go=tw>0||s>D.thr+(off?.25:0)-.15*q-.15*inten[Math.min(inten.length-1,Math.floor(i/sub))]+(.45-e)*.5||(i-lastAct>=D.max*sub&&e>.15);
   if(!go){ // a rest: sometimes a disc hangs at jump height, so a careless jump is punished
-   if(!bn&&D.disc&&e>.2&&mst*u*v>=3&&i-lastAct>=mst&&rnd()<D.disc){put({k:'saw',x0:x+mst*u*v/2-.6,x1:x+mst*u*v/2+.6,x:x+mst*u*v/2,y:lvl+2.35,r:.6});log.push([x,i]);free=i+mst;kinds.disc=(kinds.disc||0)+1}
+   const L=mst*u*v;
+   if(!bn&&e>.2&&L>=3&&i-lastAct>=mst&&!chgIn(mst+1)){const r=rnd();
+    if(tun||r<D.hang){const n=Math.max(1,Math.min(3,Math.floor(L-2.2)));teeth(x+L/2-n/2,n,lvl+1.75,.95);log.push([x,i]);free=i+mst;kinds.hang=(kinds.hang||0)+1}
+    else if(r<D.hang+(1-D.hang)*D.disc){put({k:'saw',x0:x+L/2-.6,x1:x+L/2+.6,x:x+L/2,y:lvl+2.35,r:.6});log.push([x,i]);free=i+mst;kinds.disc=(kinds.disc||0)+1}}
    continue}
   log.push([x,i]);lastAct=i;acts++;free=i+mst;
-  const m=x+Dj/2,late=chgIn(S(2.7)),lead=D.win*v*1.3;
+  const m=x+Dj/2,late=chgIn(S(2.7)),lead=D.win*v*1.3,roomy=Dj-2*lead>1.4;
+  if(bn||chgIn(S(1.4)+2*mst))tw=0;
+  if(!bn&&!tw&&!tun&&roomy&&!chgIn(S(1.4)+3*mst)){
+   const tl=4*sub+(dk=='hard'?2*sub:0),r=rnd();
+   if(lvl<3&&r<D.tun&&!chgIn(tl+S(.8))){ // tunnel: a toothed roof, jumps where the floor bites, no jump where the roof dips
+    tun={end:i+tl};const n=Math.floor(tl*u*v);teeth(x,n,lvl+3.85,.5);kinds.tunnel=(kinds.tunnel||0)+1}
+   else if(r>1-D.tow){tw=3+Math.floor(rnd()*D.tn);kinds.towers=(kinds.towers||0)+1}}
   let n=1;if(!bn&&nMax>1&&s>D.n2)n=2;if(!bn&&nMax>2&&s>D.n3)n=3;
   // an orb needs a step that falls while the pad jump is still well off the ground
   const px=x+.3,xt=px-.5;let oj=0;for(let j=mst;j<=mst+2;j++){const tau=(v*at(i+j)-xt)/v;if(tau>.38*ap&&tau<.88*ap){oj=j;break}}
-  const kind=bn?'spike':pick({spike:D.plain,up:lvl>=3||late?0:2,gap:lvl>0&&!late&&Dj-2*lead>1.4?1.8:0,down:lvl>0?.9:0,pad:lvl>2||late?0:1.1,orb:lvl>1||late||!oj?0:D.orb});
+  const flat=!!tun,kind=bn?'spike':tw>0?'pillar':pick({spike:D.plain,stack:Dj>=3.7&&lvl<4?D.stk*(flat?2:1):0,up:flat||lvl>=3||late?0:2,gap:lvl>0&&!late&&Dj-2*lead>1.4?1.8:0,down:lvl>0&&!flat?.9:0,pad:flat||lvl>2||late?0:1.1,orb:flat||lvl>1||late||!oj?0:D.orb});
   kinds[kind]=(kinds[kind]||0)+1;
   if(kind=='spike'){put({k:'spk',x0:m-n/2,x1:m+n/2,n,b:lvl});press.push(x)}
+  else if(kind=='stack'){ // a crate with a spike on top, flanked by spikes when the jump is long enough
+   put({k:'blk',x0:m-.5,x1:m+.5,y0:lvl,y1:lvl+1});put({k:'spk',x0:m-.5,x1:m+.5,n:1,b:lvl+1});
+   if(.44*Dj-1.56-D.win*v>.05&&s>D.n2)for(const z of[m-1.5,m+.5])put({k:'spk',x0:z,x1:z+1,n:1,b:lvl});press.push(x)}
+  else if(kind=='pillar'){tw--;
+   const d=lvl<1?1:lvl>=3?(rnd()<.5?-1:0):[1,1,0,lvl>1?-1:1][Math.floor(rnd()*4)],air=(1+Math.sqrt(1-d/JH))/2,nx=x+Dj*air-lead;
+   closeP(x+lead);row(x+lead+(lvl?.2:.9),nx-.2,0,.5);lvl+=d;openC(nx,lvl);press.push(x);free=Math.max(i+mst,idxAt(at(i)+A*air+D.win))}
   else if(kind=='up'){const d=lvl<=1&&rnd()<D.two?2:1,nx=x+Dj*.5;closeP(nx+.5);openP(nx,lvl+d);lvl+=d;press.push(x)}
   else if(kind=='gap'){const nx=x+Dj-lead;closeP(x+lead);row(x+lead+.2,nx-.2,0,.5);openP(nx,lvl);press.push(x)}
   else if(kind=='down'){closeP(x+.4);lvl=0;free=i+Math.max(mst,S(.36))}
@@ -295,7 +315,7 @@ function step(dt){
   if(!!o.side!=fl)continue;
   if(o.k=='pad'){if(!o.hit&&Math.abs(p.x-o.x)<.5&&y-.5<=o.b+.2&&w<=0){o.hit=1;w=C.vp;p.gr=false}continue}
   if(o.k=='orb'){if(!o.hit&&Math.abs(p.x-o.x)<.8&&Math.abs(y-o.y)<.9&&simT-lastPress<.12){o.hit=1;w=C.v0;p.gr=false}continue}
-  if(o.k=='spk'){const b=o.b||0,hh=(o.h||.95)*.63;for(let j=0;j<o.n;j++)if(Math.abs(p.x-(o.x0+j+.5))<.22+hx&&y-hy<b+hh&&y+hy>b){out();return true}continue}
+  if(o.k=='spk'){const h=(o.h||.95)*.63,b=(o.b||0)-(o.dn?h:0),hh=h;for(let j=0;j<o.n;j++)if(Math.abs(p.x-(o.x0+j+.5))<.22+hx&&y-hy<b+hh&&y+hy>b){out();return true}continue}
   if(o.k=='saw'){if(Math.hypot(p.x-o.x,y-o.y)<o.r*.85+.36){out();return true}continue}
   if(o.k=='fang'){const d=Math.max(0,Math.abs(p.x-o.x)-hx),h=(o.y1-o.y0)*(1-d/.8);if(h>0&&(o.up?y+hy>o.y1-h+.12:y-hy<h-.12)){out();return true}continue}
   if(p.x+.4>o.x0&&p.x-.4<o.x1&&y-.5<o.y1&&y+.5>o.y0){
@@ -303,6 +323,28 @@ function step(dt){
  out();
  if(!sh){const q=Math.PI/2;if(p.gr)p.rot+=(Math.round(p.rot/q)*q-p.rot)*Math.min(1,dt*30);else p.rot+=(fl?-1:1)*Math.PI/C.A*dt}
  return false;
+}
+
+// The song's cover colours the course: its three strongest hues become the run, upside-down and flight inks, and the cover is the player's face.
+const INK0={...INK};let cover=null;
+const lum=c=>{const [r,g,b]=c.map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+const hsl=(h,s,l)=>[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1))))});
+function inkFrom(h,s){let l=.5,c;do{c=hsl(h,s,l);l+=.02}while((lum(c)+.05)/.053<6.5&&l<.85);return'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('')}
+function coverInks(img){
+ const n=48,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,n,n);
+ const d=x.getImageData(0,0,n,n).data,H=Array.from({length:24},()=>({w:0,x:0,y:0,s:0}));
+ for(let i=0;i<d.length;i+=4){const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,M=Math.max(r,g,b),m=Math.min(r,g,b),q=M-m;if(q<.12)continue;
+  const h=60*(M==r?((g-b)/q+6)%6:M==g?(b-r)/q+2:(r-g)/q+4),t=H[Math.floor(h/15)%24],w=q*q;t.w+=w;t.x+=w*Math.cos(h*Math.PI/180);t.y+=w*Math.sin(h*Math.PI/180);t.s+=w*q/M}
+ const tot=H.reduce((a,t)=>a+t.w,0);if(tot<n*n*.002)return null; // a black and white cover keeps the brand inks
+ const got=[],far=(a,b)=>Math.abs((a-b+540)%360-180);
+ for(const t of H.sort((a,b)=>b.w-a.w)){if(got.length==3||t.w<tot*.03)break;const h=(Math.atan2(t.y,t.x)*180/Math.PI+360)%360;if(got.every(g=>far(g.h,h)>=55))got.push({h,s:Math.max(.72,Math.min(1,t.s/t.w))})}
+ for(const k of[70,-70,150])if(got.length<3){const h=(got[0].h+k+360)%360;if(got.every(g=>far(g.h,h)>=55))got.push({h,s:got[0].s})}
+ return got.map(g=>inkFrom(g.h,g.s));
+}
+async function applyCover(meta){
+ cover=null;Object.assign(INK,INK0);if(!meta.art)return;
+ try{const img=new Image();img.src='/api/preview?url='+encodeURIComponent(meta.art);await Promise.race([img.decode(),new Promise((_,no)=>setTimeout(no,4000))]);
+  cover=img;const k=coverInks(img);if(k)[INK.cube,INK.flip,INK.ship]=k}catch(e){}
 }
 
 function guessWindow(lrc,dur){
@@ -346,7 +388,7 @@ function showLevel(kind){
 function buildAll(){{const L=parseLyrics(ta.value,song.an,song.win);for(const d in DIFF)CS[d]=course(song.an,L,d)}C=CS[diff]}
 async function loadSong(buf,meta,win,raw){
  openStep('load');title($('#ldH'),'Loading');$('#ldP').textContent=meta.title;await new Promise(r=>setTimeout(r,40));
- song={buf,meta,win,an:analyze(buf),raw};buildAll();tries=0;simT=0;st='menu';showLevel('new');
+ song={buf,meta,win,an:analyze(buf),raw};buildAll();await applyCover(meta);tries=0;simT=0;st='menu';showLevel('new');
 }
 function loading(t){stopSrc();st='menu';openStep('load');title($('#ldH'),'Loading');$('#ldP').textContent=t}
 function fail(msg){showSong();$('#err').textContent=msg}
@@ -418,7 +460,7 @@ async function openSaved(r){
  try{
   const raw=await dbTx('readonly',(l,a)=>req(a.get(r.id))),buf=await getCtx().decodeAudioData(raw.slice(0));
   song={buf,meta:r.meta,win:null,an:r.an||analyze(buf),raw};diff=r.diff;if(r.an){CS=r.cs;C=CS[diff]}else{ta.value='';buildAll();await saveCourse();await dbTx('readwrite',(l,a)=>Promise.all([req(l.delete(r.id)),req(a.delete(r.id))]))} // older saves repeated the clip: rebuild once
-  tries=0;simT=0;st='menu';showLevel('new');
+  tries=0;simT=0;st='menu';await applyCover(r.meta);showLevel('new');
  }catch(e){fail("Couldn't open that saved course.")}
 }
 async function showList(){
@@ -437,16 +479,21 @@ async function showList(){
 const ro=new ResizeObserver(()=>{const d=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(cv.clientWidth*d);cv.height=Math.round(cv.clientHeight*d)});ro.observe(cv);
 // Everything is drawn from the brand kit's pieces on a 48-unit block.
 function line(pts,close){g2.beginPath();pts.forEach(([a,b],n)=>n?g2.lineTo(a,b):g2.moveTo(a,b));if(close)g2.closePath()}
+function disc(x,y,r){g2.save();g2.translate(x,y);if(!RM)g2.rotate(simT*3.5);g2.beginPath();g2.arc(0,0,r,0,7);g2.clip();g2.drawImage(cover,-r,-r,2*r,2*r);g2.restore()}
 function circ(x,y,r,fill,stroke,w){g2.beginPath();g2.arc(x,y,r,0,7);if(fill){g2.fillStyle=fill;g2.fill()}if(stroke){g2.strokeStyle=stroke;g2.lineWidth=w;g2.stroke()}}
 function drawPlayer(q,X,Y,B,pulse,sig){
  g2.save();g2.translate(X(q.x),Y(q.y));if(q.mode=='flip')g2.scale(1,-1);g2.rotate(q.mode=='flip'?-q.rot:q.rot);g2.scale(B/48,B/48);
  if(q.mode=='ship'){
   if(hold&&st=='play'){g2.fillStyle=sig;line([[-24,-7],[-44-Math.random()*16,0],[-24,7]],1);g2.fill()}
-  g2.fillStyle=COL.paper;line([[40,0],[-34,-20],[-18,0],[-34,20]],1);g2.fill();circ(-6,0,7,sig,COL.ground,2.5);
+  g2.fillStyle=COL.paper;line([[40,0],[-34,-20],[-18,0],[-34,20]],1);g2.fill();if(cover){circ(-6,0,11.5,COL.ground);disc(-6,0,10);circ(-6,0,3.5,sig,COL.ground,1.2)}else circ(-6,0,7,sig,COL.ground,2.5);
  }else{
   g2.fillStyle=COL.paper;g2.beginPath();g2.roundRect(-24,-24,48,48,6);g2.fill();
-  circ(-2,2,16,COL.ground);circ(-2,2,11,null,'rgba(241,248,232,.6)',1.2);circ(-2,2,5.5+2*pulse,sig);
-  g2.strokeStyle=COL.ground;g2.lineWidth=4;line([[17,-17],[17,-3],[7,7]]);g2.stroke();circ(17,-16,4,COL.ground);
+  if(cover){ // the cover is a picture disc on the platter, turning with the song
+   circ(-2,2,19,COL.ground);disc(-2,2,17);circ(-2,2,12.5,null,'rgba(11,12,11,.45)',.8);circ(-2,2,9.5,null,'rgba(11,12,11,.45)',.8);
+   circ(-2,2,5+1.5*pulse,sig,COL.ground,1.5);
+  }else{circ(-2,2,16,COL.ground);circ(-2,2,11,null,'rgba(241,248,232,.6)',1.2);circ(-2,2,5.5+2*pulse,sig)}
+  circ(-2,2,1.2,COL.ground);
+  g2.strokeStyle=COL.ground;g2.lineWidth=4;line([[17,-17],[17,-3],[9,6]]);g2.stroke();circ(17,-16,4,COL.ground);
  }
  g2.restore();
 }
@@ -471,7 +518,7 @@ function draw(){
  const tri=pts=>{line(pts,1);g2.fillStyle=sig;g2.fill();g2.strokeStyle=COL.ground;g2.lineWidth=3*u;g2.stroke()};
  for(const o of C.obs){if(o.x1<cam-1)continue;if(o.x0>cam+vw+1)break;
   const F=o.side?y=>Y(CEIL-y):Y,d=o.side?-1:1;
-  if(o.k=='spk')for(let j=0;j<o.n;j++){const bx=o.x0+j+.5,b=o.b||0;tri([[X(bx-.5),F(b)],[X(bx),F(b+(o.h||.95))],[X(bx+.5),F(b)]])}
+  if(o.k=='spk')for(let j=0;j<o.n;j++){const bx=o.x0+j+.5,b=o.b||0;tri([[X(bx-.5),F(b)],[X(bx),F(b+(o.dn?-1:1)*(o.h||.95))],[X(bx+.5),F(b)]])}
   else if(o.k=='fang'){const a=o.up?o.y1:o.y0,b=o.up?o.y0:o.y1;tri([[X(o.x-.8),Y(a)],[X(o.x),Y(b)],[X(o.x+.8),Y(a)]])}
   else if(o.k=='saw'){const ox=X(o.x),oy=F(o.y),r=o.r*B*1.06,z=RM?0:-t*5,pts=[];for(let n=0;n<28;n++){const R=n%2?r*.8:r,a=z+n*Math.PI/14;pts.push([ox+Math.cos(a)*R,oy+Math.sin(a)*R])}
    tri(pts);circ(ox,oy,r*.56,null,COL.ground,2*u);circ(ox,oy,r*.38,null,COL.ground,2*u);circ(ox,oy,r*.16,COL.ground)}
@@ -480,6 +527,13 @@ function draw(){
    g2.fillStyle=COL.ground;g2.fillRect(a,y,w,h);g2.strokeStyle=COL.paper;g2.lineWidth=1.6*u;g2.beginPath();g2.moveTo(a,l);g2.lineTo(a+w,l);
    const s0=20*u,sp=9*u;for(let z=s0+Math.max(0,Math.ceil((-a-s0)/sp))*sp;z<w-14*u&&a+z<W;z+=sp){g2.moveTo(a+z,l+d*5*u);g2.lineTo(a+z,e)}g2.stroke();
    g2.lineWidth=3*u;g2.strokeRect(a,y,w,h);g2.fillStyle=COL.paper;g2.fillRect(a-1.5*u,d>0?yt-1.5*u:yt-3.5*u,w+3*u,5*u)}
+  else if(o.k=='roof'){ // a flight case hung on audio cables
+   const a=X(o.x0),w=(o.x1-o.x0)*B,y=Math.min(F(o.y0),F(o.y1)),h=B*(o.y1-o.y0),top=F(o.y1),far=F(o.side?CEIL:12),k=Math.max(1,Math.round((o.x1-o.x0)/4));
+   for(let n=0;n<k;n++){const cx=a+w*(n+.5)/k;g2.strokeStyle=COL.steel;g2.lineWidth=3*u;g2.beginPath();g2.moveTo(cx,top);g2.bezierCurveTo(cx+16*u,top-d*40*u,cx-16*u,top-d*80*u,cx,far);g2.stroke();
+    g2.fillStyle=COL.paper;g2.fillRect(cx-5*u,Math.min(top,top-d*16*u),10*u,16*u)}
+   g2.fillStyle=COL.ground;g2.fillRect(a,y,w,h);g2.strokeStyle=COL.paper;g2.lineWidth=1.6*u;g2.beginPath();
+   for(let z=Math.max(0,Math.floor(-a/B));z<o.x1-o.x0&&a+z*B<W;z++){const cx=a+(z+.5)*B,cy=y+h/2;g2.moveTo(cx+.3*B,cy);g2.arc(cx,cy,.3*B,0,7);g2.moveTo(cx+.1*B,cy);g2.arc(cx,cy,.1*B,0,7)}
+   g2.stroke();g2.lineWidth=3*u;g2.strokeRect(a,y,w,h)}
   else if(o.k=='pad'){const x=X(o.x),y=F(o.b);g2.fillStyle=COL.paper;line([[x-24*u,y],[x+24*u,y],[x+16*u,y-d*12*u],[x-16*u,y-d*12*u]],1);g2.fill();
    g2.strokeStyle=COL.paper;g2.lineWidth=3.5*u;for(let k=0;k<2;k++){const z=y-d*(22+k*12+4*pulse)*u;g2.globalAlpha=o.hit?.35:1;line([[x-12*u,z],[x,z-d*9*u],[x+12*u,z]]);g2.stroke()}g2.globalAlpha=1}
   else if(o.k=='orb'){const r=20*u*(1+.14*pulse),x=X(o.x),y=F(o.y);g2.globalAlpha=o.hit?.3:1;circ(x,y,r,COL.paper,COL.ground,3*u);circ(x,y,r*.65,null,COL.ground,2.5*u);circ(x,y,r*.25,COL.ground);g2.globalAlpha=1}
