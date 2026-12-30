@@ -5,12 +5,12 @@
 <meta name="claude:search" content="Verse Runner is a one-button rhythm platformer, in the genre of Geometry Dash. Pick or upload a song and it builds a course on the beat, with running, upside-down and flight sections at three levels. It looks like a rave poster: black sheets with orange, acid green or hot pink ink.">
 <meta name="theme-color" content="#0b0c0b"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%20%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20rx%3D%2214%22%20fill%3D%22%230b0c0b%22/%3E%3Cpath%20d%3D%22M14%2098H106%22%20stroke%3D%22%23f1f8e8%22%20stroke-width%3D%225%22/%3E%3Cg%20transform%3D%22translate%2820%2020%29%20rotate%28-14%2036%2036%29%20scale%281.35%29%22%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%226%22%20fill%3D%22%23f1f8e8%22/%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2224%22%20r%3D%2217%22%20fill%3D%22%230b0c0b%22/%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2224%22%20r%3D%226%22%20fill%3D%22%23ff4b1f%22/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Grenze+Gotisch:wght@800&family=Inter+Tight:wght@500;700&family=Krona+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter+Tight:wght@500;700&family=Krona+One&display=swap" rel="stylesheet">
 <style>
 /* Verse Runner brand kit: black sheets, one loud ink at a time (--signal follows the mode), paper tickets, stickers.
-   Krona One titles, Grenze Gotisch shouts one word, DotGothic16 prints measured numbers, Inter Tight does the rest. */
+   Titles use the wordmark's drawn letters in vermilion. DotGothic16 prints measured numbers, Inter Tight does the rest. */
 :root{color-scheme:dark;--ground:#0b0c0b;--paper:#f1f8e8;--steel:#8e948b;--paper-quiet:#53594f;--vermilion:#ff4b1f;--acid:#5dff1a;--hot-pink:#ff2b7a;--signal:var(--vermilion);
- --wide:"Krona One","Arial Black",sans-serif;--gothic:"Grenze Gotisch","Times New Roman",serif;--pixel:"DotGothic16","Courier New",monospace;--text:"Inter Tight",Helvetica,Arial,sans-serif}
+ --wide:"Krona One","Arial Black",sans-serif;--pixel:"DotGothic16","Courier New",monospace;--text:"Inter Tight",Helvetica,Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--ground);color:var(--paper);font:500 16px/1.5 var(--text)}
@@ -22,12 +22,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #pct{font:400 20px/1 var(--pixel);min-width:2.4em;text-align:right;background:var(--ground)}
 .ov{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(11,12,11,.72)}
 .box{position:relative;width:min(480px,100%);background:var(--ground);border:10px solid var(--signal);padding:24px}
-h1{margin:0;color:var(--signal)}h1 svg{display:block;width:100%}
-h1 span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-h2{margin:0;font:400 26px/1.1 var(--wide);text-transform:uppercase;color:var(--signal);overflow-wrap:anywhere}
-h2.shout{font:800 clamp(64px,19vw,88px)/.9 var(--gothic);text-transform:none}
+h1,h2{margin:0;color:var(--signal)}h1 svg,h2 svg{display:block;width:100%}
+h1 span,h2 span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .lead{margin:0;padding:8px 0 4px;border-bottom:2px solid var(--signal);color:var(--signal);font-weight:700}
-h2+.lead{border:0;color:var(--paper)}
+h2+.lead{padding-top:12px}
 .search{display:flex;gap:8px;margin-top:16px}
 .search input{flex:1;width:100%;min-height:52px;padding:0 14px;border:2px solid var(--paper);border-radius:0;background:var(--ground);color:var(--paper);font:500 16px var(--text);-webkit-appearance:none}
 .search input::placeholder{color:var(--steel)}
@@ -62,8 +60,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--paper);outline-
 .diffs b{display:block;font:400 clamp(13px,3.7vw,16px)/1.1 var(--wide);text-transform:uppercase}
 .diffs span{display:block;margin-top:7px;font:400 15px/1 var(--pixel)}
 .diffs button[aria-pressed=true]{background:var(--signal);color:var(--ground)}
-.stk{position:absolute;width:88px;right:-14px;top:-26px;transform:rotate(9deg);pointer-events:none}.stk svg{display:block}
-@media(max-width:520px){.stk{right:-8px;width:72px}.box{padding:18px}}
+.saved{list-style:none;margin:16px 0 0;padding:0;max-height:min(380px,48vh);overflow:auto}
+.saved li{display:grid;grid-template-columns:minmax(0,1fr) auto;background:var(--paper);border-bottom:2px solid var(--ground)}
+.saved .res{border:0}.saved .res:not(:has(img)){grid-template-columns:minmax(0,1fr);padding-left:14px}
+.saved .rm{min-width:84px;border:0;border-left:2px solid var(--ground);background:transparent;color:var(--ground);font:700 15px var(--text);cursor:pointer}
+.saved .rm:hover,.saved .rm.sure{background:var(--ground);color:var(--paper)}
+.saved .rm:focus-visible{outline-color:var(--ground);outline-offset:-5px}
+.saved .msg{display:block;background:none;color:var(--paper)}
+@media(max-width:520px){.box{padding:18px}}
 @media(prefers-reduced-motion:no-preference){.ov:not([hidden]) .box{animation:drop .16s steps(4)}@keyframes drop{from{transform:translateY(-28px) rotate(-2deg)}}}
 @media(prefers-reduced-motion:reduce){.bar i{animation:none;width:100%}}
 </style></head><body>
@@ -76,17 +80,24 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--paper);outline-
   <form id="sform" class="search" role="search" hidden><input id="q" type="search" placeholder="Search any song or artist" autocomplete="off" aria-label="Search songs"><button class="btn" type="submit">Search</button></form>
   <ul id="results" class="results" aria-live="polite"></ul>
   <div class="row"><button class="btn alt" id="pick" type="button">Upload a song</button><button class="btn alt" id="demo" type="button">Demo beat</button></div>
+  <div class="row" id="savedRow" hidden><button class="btn alt" id="savedBtn" type="button"></button></div>
   <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" hidden>
   <p class="err" id="err"></p>
  </section>
  <section data-s="load" hidden>
-  <h2 id="ldH">Reading the beat</h2><p class="lead" id="ldP"></p><div class="bar"><i></i></div>
+  <h2 id="ldH"></h2><p class="lead" id="ldP"></p><div class="bar"><i></i></div>
  </section>
  <section data-s="level" hidden>
-  <h2 id="lvH">Pick a level</h2><div class="stk" id="stk" aria-hidden="true" hidden><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" ><polygon points="106.0,60.0 114.7,76.1 98.7,84.9 97.3,103.1 79.1,101.8 68.1,116.4 53.5,105.5 36.3,111.8 29.9,94.8 12.0,90.8 15.9,73.0 3.0,60.0 15.9,47.0 12.0,29.2 29.9,25.2 36.3,8.2 53.5,14.5 68.1,3.6 79.1,18.2 97.3,16.9 98.7,35.1 114.7,43.9" fill="#5dff1a" stroke="#5dff1a" stroke-width="6" stroke-linejoin="round"/><path d="M34 82L60 34L86 82Z" fill="#0b0c0b"/></svg></div>
+  <h2 id="lvH"></h2>
   <div class="song"><img id="sArt" alt=""><div><b id="sTitle"></b><span id="sArtist"></span></div><div class="bpm"><b id="sBpm"></b><span id="sUnit"></span></div></div>
   <div class="diffs" role="group" aria-label="Difficulty"><button type="button" data-d="easy"><b>Easy</b><span></span></button><button type="button" data-d="normal"><b>Normal</b><span></span></button><button type="button" data-d="hard"><b>Hard</b><span></span></button></div>
   <div class="row"><button class="btn big" id="go" type="button">Play</button><button class="btn alt big" id="newsong" type="button">New song</button></div>
+  <div class="row"><button class="btn alt" id="save" type="button" aria-pressed="false">Save course</button></div>
+  <p class="err" id="saveErr" role="status"></p>
+ </section>
+ <section data-s="saved" hidden>
+  <h2 id="svH"></h2><ul class="saved" id="savedList"></ul>
+  <div class="row"><button class="btn alt" id="back" type="button">Back</button></div>
  </section>
 </div></div>
 <script>
@@ -342,19 +353,29 @@ function guessWindow(lrc,dur){
  off=Math.max(0,Math.min(off,dur-30));return{off,a:off/dur,b:(off+30)/dur};
 }
 
-const bestKey=d=>'vr2:'+song.meta.title+':'+Math.round(song.an.dur)+':'+d;
-function loadBest(d){try{return +localStorage.getItem(bestKey(d))||0}catch(e){return 0}}
+const bestKey=(d,r)=>'vr2:'+(r||song).meta.title+':'+Math.round(r?r.dur:song.an.dur)+':'+d;
+function loadBest(d,r){try{return +localStorage.getItem(bestKey(d,r))||0}catch(e){return 0}}
 function saveBest(v){if(v>best){best=v;try{localStorage.setItem(bestKey(diff),v)}catch(e){}}}
 function stopSrc(){if(src){try{src.stop()}catch(e){}src.disconnect();src=null}}
 
 function openStep(s){ov.hidden=false;$('#top').hidden=s!='level'||st=='menu';document.querySelectorAll('.box section').forEach(x=>x.hidden=x.dataset.s!=s)}
-const setInk=m=>document.documentElement.style.setProperty('--signal',INK[m]);
-function showSong(){setInk('cube');stopSrc();st='menu';$('#err').textContent='';openStep('song')}
+// Popup titles in the wordmark's lettering: 24-wide strokes on a 100-high grid. E can stretch into a track.
+const GL={A:'M4 100L48 12L92 100M24 74H72',C:'M96 12H38Q12 12 12 38V62Q12 88 38 88H96',D:'M12 12H58Q84 12 84 38V62Q84 88 58 88H12Z',G:'M96 12H38Q12 12 12 38V62Q12 88 38 88H84V52H52',H:'M12 0V100M84 0V100M12 50H84',K:'M12 0V100M90 3L26 52M44 40L92 98',L:'M12 0V88H94',N:'M12 100V4L84 96V0',
+ O:'M38 12H58Q84 12 84 38V62Q84 88 58 88H38Q12 88 12 62V38Q12 12 38 12Z',P:'M12 100V12H66Q84 12 84 34Q84 60 66 60H12',R:'M12 100V12H66Q84 12 84 32Q84 54 66 54H12M54 54L88 100',S:'M92 12H30Q12 12 12 31Q12 50 30 50H66Q84 50 84 69Q84 88 66 88H4',U:'M12 0V62Q12 88 38 88H58Q84 88 84 62V0',V:'M4 0L48 88L92 0'};
+function title(el,word,long=1){
+ let x=0,g='';const last=word.toUpperCase().lastIndexOf('E');
+ [...word.toUpperCase()].forEach((c,i)=>{if(c==' '){x+=46;return}let w=96,d=GL[c];
+  if(c=='I'){w=24;d='M12 0V100'}
+  if(c=='E'){w=96*(i==last?long:1);d=`M${w} 12H12V88H${w}M12 50H${w-(i==last&&long>1?0:10)}`}
+  g+=`<path transform="translate(${x} 0)" d="${d}"/>`;x+=w+14});
+ el.innerHTML=`<span></span><svg aria-hidden="true" viewBox="-6 -10 ${x-2} 120" fill="none" stroke="currentColor" stroke-width="24" stroke-miterlimit="3">${g}</svg>`;el.firstChild.textContent=word;
+}
+function showSong(){refreshSaved();stopSrc();st='menu';$('#err').textContent='';openStep('song')}
 function setDiff(d){if(d!=diff||CS[d]!==C)tries=0;diff=d;C=CS[d];best=loadBest(d);
  document.querySelectorAll('.diffs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d==d))}
 function showLevel(kind){
  setDiff(diff);const an=song.an,b=an.bpm,pct=Math.min(100,Math.floor(simT/an.dur*100));
- const h=$('#lvH');h.textContent=kind=='dead'?'Crashed':kind=='won'?'Cleared':kind=='paused'?'Paused':'Pick a level';h.className=kind=='new'?'':'shout';$('#stk').hidden=kind!='dead'&&kind!='won';setInk(kind=='new'?'cube':p.mode);
+ title($('#lvH'),kind=='dead'?'Crashed':kind=='won'?'Cleared':kind=='paused'?'Paused':'Pick a level',kind=='new'?1:2.4);showSaved();
  $('#go').textContent=kind=='new'?'Play':'Restart';
  $('#sTitle').textContent=song.meta.title;$('#sArtist').textContent=kind=='new'?(song.meta.artist||'')+(song.meta.artist?', ':'')+fmt(an.dur):'Attempt '+tries;
  const img=$('#sArt');img.hidden=!song.meta.art;if(song.meta.art)img.src=song.meta.art;$('.song').style.gridTemplateColumns=song.meta.art?'':'minmax(0,1fr) auto';
@@ -363,11 +384,11 @@ function showLevel(kind){
  openStep('level');
 }
 function buildAll(){{const L=repeatLines(parseLyrics(ta.value,song.an0,song.win),song.map);for(const d in DIFF)CS[d]=course(song.an,L,d)}C=CS[diff]}
-async function loadSong(buf,meta,win,clip){
- openStep('load');$('#ldH').textContent='Reading the beat';$('#ldP').textContent=meta.title;await new Promise(r=>setTimeout(r,40));
- const an0=analyze(buf),x=clip?extend(buf,an0,120):{buf,an:an0,map:null};song={buf:x.buf,meta,win,an0,an:x.an,map:x.map};buildAll();tries=0;simT=0;st='menu';showLevel('new');
+async function loadSong(buf,meta,win,clip,raw){
+ openStep('load');title($('#ldH'),'Loading');$('#ldP').textContent=meta.title;await new Promise(r=>setTimeout(r,40));
+ const an0=analyze(buf),x=clip?extend(buf,an0,120):{buf,an:an0,map:null};song={buf:x.buf,meta,win,an0,an:x.an,map:x.map,clip:!!clip,raw:raw||null};buildAll();tries=0;simT=0;st='menu';showLevel('new');
 }
-function loading(h,t){stopSrc();st='menu';openStep('load');$('#ldH').textContent=h;$('#ldP').textContent=t||''}
+function loading(t){stopSrc();st='menu';openStep('load');title($('#ldH'),'Loading');$('#ldP').textContent=t}
 function fail(msg){showSong();$('#err').textContent=msg}
 
 function die(){
@@ -398,25 +419,62 @@ async function search(q){
 }
 const getLyrics=(title,artist,dur)=>fetch('/api/lyrics?'+new URLSearchParams({track:title,artist:artist||'',duration:dur||''})).then(r=>r.json()).catch(()=>({}));
 async function pickTrack(tr){
- loading('Loading '+tr.title,tr.artist);
+ loading(tr.title);
  try{
-  const [ly,buf]=await Promise.all([getLyrics(tr.title,tr.artist,tr.duration),
-   fetch('/api/preview?url='+encodeURIComponent(tr.preview)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>getCtx().decodeAudioData(ab))]);
+  let raw;const [ly,buf]=await Promise.all([getLyrics(tr.title,tr.artist,tr.duration),
+   fetch('/api/preview?url='+encodeURIComponent(tr.preview)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>{raw=ab.slice(0);return getCtx().decodeAudioData(ab)})]);
   ta.value=ly.synced||ly.plain||'';
-  await loadSong(buf,{title:tr.title,artist:tr.artist,art:tr.art},ta.value?guessWindow(ly.synced||'',tr.duration||ly.duration):null,true);
+  await loadSong(buf,{title:tr.title,artist:tr.artist,art:tr.art},ta.value?guessWindow(ly.synced||'',tr.duration||ly.duration):null,true,raw);
  }catch(e){fail("Couldn't load that song. Try another result.")}
 }
 async function loadFile(f){
- if(!f)return;loading('Loading',f.name);
+ if(!f)return;loading(f.name);
  try{
-  const buf=await getCtx().decodeAudioData(await f.arrayBuffer()),name=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ').trim();
+  const raw=await f.arrayBuffer(),buf=await getCtx().decodeAudioData(raw.slice(0)),name=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ').trim();
   const prev=song&&song.win?ta.value:'';ta.value='';
   if(hosted){const [artist,title]=name.includes(' - ')?name.split(' - ').map(s=>s.trim()):['',name];const ly=await getLyrics(title,artist,buf.duration);ta.value=ly.synced||ly.plain||prev}
   else ta.value=prev;
-  await loadSong(buf,{title:name,artist:'Your file',art:null},null);
+  await loadSong(buf,{title:name,artist:'Your file',art:null},null,false,raw);
  }catch(e){fail("Couldn't read that file. Try an MP3, WAV, M4A or OGG.")}
 }
-async function loadDemo(){loading('Building the demo beat');try{await document.fonts.load('40px "Krona One"')}catch(e){}ta.value=DEMO;await loadSong(await demoBuffer(),{title:'Demo beat',artist:'Built-in track',art:null},null)}
+// Saved courses live in this browser (IndexedDB): the audio, its analysis and all three built levels, so a course comes back exactly as it was.
+let dbp=null,savedIds=new Set();
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const openDb=()=>dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('verse-runner',1);r.onupgradeneeded=()=>{r.result.createObjectStore('audio');r.result.createObjectStore('list',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}).catch(e=>{dbp=null;throw e}));
+const dbTx=async(mode,fn)=>{const t=(await openDb()).transaction(['list','audio'],mode),done=new Promise((ok,no)=>{t.oncomplete=ok;t.onerror=t.onabort=()=>no(t.error)}),v=await fn(t.objectStore('list'),t.objectStore('audio'));await done;return v};
+const songId=()=>song.meta.title+'|'+song.meta.artist+'|'+Math.round(song.an.dur);
+async function refreshSaved(){try{const k=await dbTx('readonly',l=>req(l.getAllKeys()));savedIds=new Set(k)}catch(e){savedIds=new Set()}
+ $('#savedRow').hidden=!savedIds.size;$('#savedBtn').textContent=`Saved courses (${savedIds.size})`}
+function showSaved(){const on=savedIds.has(songId()),b=$('#save');b.textContent=on?'Saved':'Save course';b.setAttribute('aria-pressed',on);b.disabled=on;$('#saveErr').textContent=''}
+async function saveCourse(){
+ const b=$('#save'),s=song,id=songId();b.disabled=true;b.textContent='Saving';
+ try{
+  const rec={id,at:Date.now(),meta:s.meta,dur:s.an.dur,diff,clip:s.clip,an0:s.an0,cs:Object.fromEntries(Object.entries(CS).map(([d,c])=>[d,{...c,log:[],obs:c.obs.map(o=>({...o,hit:0}))}]))};
+  await dbTx('readwrite',(l,a)=>Promise.all([req(l.put(rec)),req(a.put(s.raw,id))]));savedIds.add(id);if(song===s)showSaved();
+ }catch(e){if(song===s){showSaved();$('#saveErr').textContent=e&&e.name=='QuotaExceededError'?'No room left in this browser. Remove a saved course and try again.':"Couldn't save in this browser."}}
+}
+async function openSaved(r){
+ loading(r.meta.title);
+ try{
+  const raw=await dbTx('readonly',(l,a)=>req(a.get(r.id))),buf=raw?await getCtx().decodeAudioData(raw.slice(0)):await demoBuffer();
+  const x=r.clip?extend(buf,r.an0,120):{buf,an:r.an0,map:null};
+  song={buf:x.buf,meta:r.meta,win:null,an0:r.an0,an:x.an,map:x.map,clip:r.clip,raw:raw||null};CS=r.cs;diff=r.diff;C=CS[diff];tries=0;simT=0;st='menu';showLevel('new');
+ }catch(e){fail("Couldn't open that saved course.")}
+}
+async function showList(){
+ let rows=[];try{rows=await dbTx('readonly',l=>req(l.getAll()))}catch(e){}
+ if(!rows.length){showSong();return}
+ rows.sort((a,b)=>b.at-a.at);title($('#svH'),'Saved',2.4);openStep('saved');const ul=$('#savedList');ul.innerHTML='';
+ for(const r of rows){const li=document.createElement('li'),b=document.createElement('button'),tx=document.createElement('div'),h=document.createElement('b'),a=document.createElement('span'),x=document.createElement('button');
+  b.type=x.type='button';b.className='res';if(r.meta.art){const i=document.createElement('img');i.alt='';i.src=r.meta.art;b.append(i)}
+  const top=['hard','normal','easy'].map(d=>[d,loadBest(d,r)]).find(z=>z[1]);h.textContent=r.meta.title;a.textContent=r.meta.artist+', '+(top?`best ${top[1]}% on ${top[0][0].toUpperCase()+top[0].slice(1)}`:'not played yet');
+  tx.append(h,a);b.append(tx);b.onclick=()=>openSaved(r);
+  x.className='rm';x.textContent='Remove';x.setAttribute('aria-label','Remove '+r.meta.title);
+  x.onclick=async()=>{if(!x.classList.contains('sure')){x.classList.add('sure');x.textContent='Sure?';x.setAttribute('aria-label','Confirm removing '+r.meta.title);setTimeout(()=>{x.classList.remove('sure');x.textContent='Remove'},3000);return}
+   try{await dbTx('readwrite',(l,a)=>Promise.all([req(l.delete(r.id)),req(a.delete(r.id))]));savedIds.delete(r.id)}catch(e){}showList()};
+  li.append(b,x);ul.append(li)}
+}
+async function loadDemo(){loading('Demo beat');try{await document.fonts.load('40px "Krona One"')}catch(e){}ta.value=DEMO;await loadSong(await demoBuffer(),{title:'Demo beat',artist:'Built-in track',art:null},null)}
 
 const ro=new ResizeObserver(()=>{const d=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(cv.clientWidth*d);cv.height=Math.round(cv.clientHeight*d)});ro.observe(cv);
 
@@ -505,7 +563,7 @@ $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
 $('#demo').onclick=loadDemo;
 $('#go').onclick=start;
-$('#newsong').onclick=showSong;
+$('#newsong').onclick=showSong;$('#save').onclick=saveCourse;$('#savedBtn').onclick=showList;$('#back').onclick=showSong;refreshSaved();
 document.querySelectorAll('.diffs button').forEach(b=>b.onclick=()=>{setDiff(b.dataset.d);if(st!='menu'){$('#sArtist').textContent='Attempt '+tries;$('#sUnit').textContent='best '+best+'%'}});
 $('#sform').onsubmit=e=>{e.preventDefault();clearTimeout(sdeb);search($('#q').value)};
 $('#q').addEventListener('input',()=>{clearTimeout(sdeb);sdeb=setTimeout(()=>search($('#q').value),450)});
