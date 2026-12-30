@@ -108,9 +108,9 @@ const cv=$('#cv'),g2=cv.getContext('2d'),ta={value:''},ov=$('#ov');
 const JH=2.5,CEIL=8,YMIN=-1.5,YMAX=9.2,PX=3.4;
 const COL={ground:'#0b0c0b',paper:'#f1f8e8',steel:'#8e948b'},INK={cube:'#ff4b1f',flip:'#5dff1a',ship:'#ff2b7a'};
 // air: longest jump (s). spd: scroll speed. win: how early or late a jump may be (s). thr: how strong a beat must be. gap/fly/sw: flight sections.
-const DIFF={easy:{plain:3.2,dj:3.5,air:.5,spd:1,win:.045,thr:.55,max:3,n2:1.25,n3:1.7,orb:.9,chain:0,two:.4,disc:0,gap:3.1,fly:2,sw:1,tun:.1,tow:.1,tn:1,stk:.5,hang:.25},
- normal:{plain:2.6,dj:3.7,air:.46,spd:1.16,win:.034,thr:.38,max:2,n2:.8,n3:1.25,orb:1.3,chain:.4,two:.5,disc:.4,gap:2.7,fly:2,sw:1.2,tun:.3,tow:.18,tn:2,stk:1.3,hang:.35},
- hard:{plain:2,dj:3.9,air:.42,spd:1.32,win:.025,thr:.2,max:1,n2:.5,n3:.9,orb:1.7,chain:.65,two:.6,disc:.6,gap:2.35,fly:1.5,sw:1.4,tun:.45,tow:.25,tn:4,stk:2.2,hang:.5}};
+const DIFF={easy:{plain:3.2,dj:3.5,air:.5,spd:1,win:.045,thr:.55,max:3,n2:1.25,n3:1.7,orb:.9,chain:0,two:.4,disc:0,gap:3.1,fly:2,sw:1,tun:.1,tow:.1,held:3,tn:1,stk:.5,hang:.25},
+ normal:{plain:2.6,dj:3.7,air:.46,spd:1.16,win:.034,thr:.38,max:2,n2:.8,n3:1.25,orb:1.3,chain:.4,two:.5,disc:.4,gap:2.7,fly:2,sw:1.2,tun:.3,tow:.18,held:2,tn:2,stk:1.3,hang:.35},
+ hard:{plain:2,dj:3.9,air:.42,spd:1.32,win:.025,thr:.2,max:1,n2:.5,n3:.9,orb:1.7,chain:.65,two:.6,disc:.6,gap:2.35,fly:1.5,sw:1.4,tun:.45,tow:.25,held:1,tn:4,stk:2.2,hang:.5}};
 const FLY=new Set('fly flying flew sky skies high higher float floating wing wings rise rising soar soaring up heaven cloud clouds air above star stars moon'.split(' '));
 const FLIP=new Set('down fall falling fell upside flip gravity drown drowning sink sinking under crash deep low lower'.split(' '));
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -229,11 +229,12 @@ function build(an,L,dk,ban){
    c=Math.max(1+G/2,Math.min(CEIL-1-G/2,c+(rnd()-.5)*2*sh*(.6+.4*Math.min(s,1.5))));
    put({k:'fang',gc:c,x0:x-.8,x1:x+.8,x,y0:0,y1:c-G/2});put({k:'fang',up:1,x0:x-.8,x1:x+.8,x,y0:c+G/2,y1:CEIL});
    free=i+step;acts++;kinds.fang=(kinds.fang||0)+1;continue}
-  const go=tw>0||s>D.thr+(off?.25:0)-.15*q-.15*inten[Math.min(inten.length-1,Math.floor(i/sub))]+(.45-e)*.5||(i-lastAct>=D.max*sub&&e>.15);
+  const go=bn>=0&&(tw>0||s>D.thr+(off?.25:0)-.15*q-.15*inten[Math.min(inten.length-1,Math.floor(i/sub))]+(.45-e)*.5||(i-lastAct>=D.max*sub&&e>.15));
   if(!go){ // a rest: sometimes a disc hangs at jump height, so a careless jump is punished
    const L=mst*u*v;
-   if(!bn&&e>.2&&L>=3&&i-lastAct>=mst&&!chgIn(mst+1)){const r=rnd();
-    if(tun||r<D.hang){const n=Math.max(1,Math.min(3,Math.floor(L-2.2)));teeth(x+L/2-n/2,n,lvl+1.75,.95);log.push([x,i]);free=i+mst;kinds.hang=(kinds.hang||0)+1}
+   if(bn<0)tw=0;
+   if((bn<0||!bn&&e>.2&&i-lastAct>=mst)&&L>=3&&!chgIn(mst+1)){const r=rnd();
+    if(bn<0||tun||r<D.hang){const n=Math.max(1,Math.min(3,Math.floor(L-2.2)));teeth(x+L/2-n/2,n,lvl+1.75,.95);log.push([x,i]);free=i+mst;kinds.hang=(kinds.hang||0)+1}
     else if(r<D.hang+(1-D.hang)*D.disc){put({k:'saw',x0:x+L/2-.6,x1:x+L/2+.6,x:x+L/2,y:lvl+2.35,r:.6});log.push([x,i]);free=i+mst;kinds.disc=(kinds.disc||0)+1}}
    continue}
   log.push([x,i]);lastAct=i;acts++;free=i+mst;
@@ -278,22 +279,40 @@ function build(an,L,dk,ban){
  return{v,A,g,v0,vp,T,off:an.off,endT:an.dur,obs,secs,press,kinds,log,nLines:L.length,nObs:obs.filter(o=>o.k!='por'&&o.h!=.5&&!o.up).length,prev:{x:fx,y:.5+JH*.97,rot:.6,mode:'cube'}};
 }
 // A bot plays the course on the beat, then early and late by D.win seconds. Wherever it crashes, that one spot is made simpler and the bot tries again.
+// Then a second bot just holds jump from every spot. Where that clears more than D.held obstacles in a row, low teeth go in so you have to let go.
 function course(an,L,dk){
- const w=DIFF[dk].win,ban=new Map();let c;
- for(let n=0;n<150;n++){
-  c=build(an,L,dk,ban);c.fixes=n;c.ok=[0,w,-w].every(d=>verify(c,d));if(c.ok)return c;
-  let k=c.log.length-1;while(k>0&&c.log[k][0]>c.fail.x)k--;while(k>0&&(ban.get(c.log[k][1])||0)>1)k--;
-  if(k<0)return c;const i=c.log[k][1];ban.set(i,(ban.get(i)||0)+1)}
- return c;
+ const D=DIFF[dk],w=D.win,ban=new Map();let c,good=null,n=0;
+ for(let round=0;round<10;round++){
+  for(;n<150;n++){
+   c=build(an,L,dk,ban);c.fixes=n;c.ok=[0,w,-w].every(d=>verify(c,d));if(c.ok)break;
+   let k=c.log.length-1;while(k>0&&c.log[k][0]>c.fail.x)k--;while(k>0&&(ban.get(c.log[k][1])||0)>1)k--;
+   if(k<0)return good||c;const i=c.log[k][1],b=ban.get(i)||0;ban.set(i,b<0?2:b+1)}
+  if(!c.ok)return good||c;
+  const runs=[];verify(c,0,runs);c.held=runs;if(good)c.held0=good.held0;else c.held0=runs;good=c;
+  let to=-1,add=0;
+  for(const[a,b]of runs)if(b-a>D.held&&a>to){let k=Math.min(b-1,a+D.held);while(k>a&&ban.has(c.log[k][1]))k--;
+   if(k<=a){k=a+D.held+1;while(k<b&&ban.has(c.log[k][1]))k++;if(k>=b)continue}
+   ban.set(c.log[k][1],-1);add++;to=k}
+  if(!add)return c;
+ }
+ return good;
 }
-function verify(Cc,late){
+// How many obstacles go by if you hold jump from here until you crash
+function holdRun(C,k){
+ const s=[simT,ci,hold,prevHold,lastPress],q={...p},hits=C.obs.map(o=>o.hit);hold=true;
+ while(simT<C.endT&&simT<s[0]+12&&p.mode!='ship'&&!step(1/240));
+ const x=p.x;[simT,ci,hold,prevHold,lastPress]=s;Object.assign(p,q);C.obs.forEach((o,i)=>o.hit=hits[i]);
+ let b=k;while(b<C.log.length&&C.log[b][0]+C.v*C.A*.8<x)b++;return b;
+}
+function verify(Cc,late,runs){
  const sv={C,simT,ci,hold,prevHold,lastPress,p:{...p}};
  C=Cc;simT=0;ci=0;hold=false;prevHold=false;lastPress=-9;Cc.obs.forEach(o=>o.hit=0);Object.assign(p,{x:0,y:.5,vy:0,mode:'cube',gr:true,rot:0});
- const pr=Cc.press,fg=Cc.obs.filter(o=>o.k=='fang'&&!o.up),lx=late*Cc.v;let k=0,pi=0,ok=true;
+ const pr=Cc.press,fg=Cc.obs.filter(o=>o.k=='fang'&&!o.up),lx=late*Cc.v;let k=0,pi=0,ok=true,li=0;
  while(simT<Cc.endT){
   while(k<pr.length&&pr[k]+lx<p.x-.5)k++;
   if(p.mode=='ship'){while(pi<fg.length&&fg[pi].x1<p.x-.1)pi++;hold=p.y+p.vy*.1<(pi<fg.length&&fg[pi].x0-p.x<12?fg[pi].gc:4)}
   else hold=k<pr.length&&p.x>=pr[k]+lx&&p.x<pr[k]+lx+.4;
+  if(runs)while(li<Cc.log.length&&Cc.log[li][0]<=p.x){if(p.mode!='ship'&&p.gr)runs.push([li,holdRun(Cc,li)]);li++}
   if(step(1/240)){ok=false;Cc.fail={x:p.x,y:p.y,mode:p.mode,t:simT};break}}
  C=sv.C;simT=sv.simT;ci=sv.ci;hold=sv.hold;prevHold=sv.prevHold;lastPress=sv.lastPress;Object.assign(p,sv.p);Cc.obs.forEach(o=>o.hit=0);
  return ok;
